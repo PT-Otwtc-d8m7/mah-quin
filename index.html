@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gửi Chị Bé - 8/3 Rực Rỡ ❤️</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dat.gui/build/dat.gui.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #050505;
+        font-family: "Quicksand", sans-serif;
+      }
+
+      /* === THIỆP GIỚI THIỆU BAN ĐẦU (INTRO CARD) === */
+      #intro-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(5, 5, 5, 0.7);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        z-index: 200;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition:
+          opacity 0.8s ease,
+          visibility 0.8s;
+      }
+
+      .intro-card {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 179, 186, 0.3);
+        border-radius: 24px;
+        padding: 40px;
+        max-width: 500px;
+        width: 85%;
+        text-align: center;
+        color: white;
+        box-shadow:
+          0 20px 50px rgba(0, 0, 0, 0.5),
+          inset 0 0 20px rgba(255, 179, 186, 0.05);
+        transform: translateY(0) scale(1);
+        transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+
+      .intro-card h1 {
+        font-family: "Dancing Script", cursive;
+        font-size: 3.8rem;
+        color: #ffb3ba;
+        margin-top: 0;
+        margin-bottom: 10px;
+        text-shadow: 0 0 15px rgba(255, 179, 186, 0.4);
+      }
+
+      .intro-card .greeting {
+        font-size: 1.1rem;
+        line-height: 1.6;
+        margin-bottom: 25px;
+        color: #eaeaea;
+      }
+
+      .intro-card .instructions {
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 16px;
+        padding: 20px 25px;
+        text-align: left;
+        margin-bottom: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .intro-card .instructions h3 {
+        text-align: center;
+        margin-top: 0;
+        color: #ffd700;
+        font-size: 1.2rem;
+        letter-spacing: 1px;
+      }
+
+      .intro-card .instructions ul {
+        list-style-type: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .intro-card .instructions li {
+        margin-bottom: 12px;
+        font-size: 1.05rem;
+      }
+      .intro-card .instructions li:last-child {
+        margin-bottom: 0;
+      }
+
+      #start-btn {
+        background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.2rem;
+        font-weight: bold;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(255, 117, 140, 0.4);
+        transition: all 0.3s ease;
+        font-family: "Quicksand", sans-serif;
+      }
+
+      #start-btn:hover {
+        transform: translateY(-3px) scale(1.05);
+        box-shadow: 0 15px 25px rgba(255, 117, 140, 0.6);
+      }
+
+      .fade-out {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .fade-out .intro-card {
+        transform: translateY(-50px) scale(0.9);
+      }
+
+      #video-container {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        width: 140px;
+        height: 105px;
+        border-radius: 12px;
+        overflow: hidden;
+        opacity: 0.7;
+        z-index: 100;
+        transform: scaleX(-1);
+        border: 1px solid rgba(255, 179, 186, 0.3);
+        display: none;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      #message-box {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        z-index: 50;
+        pointer-events: none;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .text-overlay {
+        font-family: "Quicksand", sans-serif;
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: #ffffff;
+        line-height: 1.6;
+        background: rgba(20, 20, 20, 0.45);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 25px 40px;
+        border-radius: 20px;
+        box-shadow:
+          0 15px 40px rgba(0, 0, 0, 0.5),
+          inset 0 0 15px rgba(255, 179, 186, 0.05);
+        opacity: 0;
+        transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        transform: translateY(30px) scale(0.95);
+        position: absolute;
+        max-width: 80%;
+      }
+
+      .text-overlay span.highlight {
+        color: #ffb3ba;
+        font-weight: 700;
+      }
+      .text-overlay span.gold {
+        color: #ffd700;
+        font-weight: 700;
+      }
+      .active {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .fullscreen-btn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        padding: 10px 20px;
+        background: transparent;
+        color: #ccc;
+        border: 1px solid #555;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: 0.3s;
+        font-family: "Quicksand";
+        z-index: 100;
+      }
+      .fullscreen-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-color: white;
+      }
+
+      #guide {
+        position: fixed;
+        top: 20px;
+        width: 100%;
+        text-align: center;
+        color: #ffffff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        letter-spacing: 2px;
+        z-index: 10;
+        pointer-events: none;
+        text-shadow: 0 2px 15px rgba(0, 0, 0, 0.8);
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+
+      .dg.ac {
+        top: 20px !important;
+        right: 20px !important;
+        z-index: 100 !important;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="intro-overlay">
+      <div class="intro-card">
+        <h1>Gửi Chị Bé...</h1>
+        <p class="greeting">
+          Hôm nay là một ngày đặc biệt, và em có một thế giới phép thuật nho nhỏ
+          dành tặng riêng cho chị.
+        </p>
+        <div class="instructions">
+          <h3>✨ Chú ngữ mở quà ✨</h3>
+          <ul>
+            <li>✊ <b>Nắm tay tạo chữ C:</b> Để xem điều bí mật thứ nhất.</li>
+            <li>☝️ <b>Đưa 1 ngón trỏ:</b> Khám phá điều bí mật thứ hai.</li>
+            <li>✌️ <b>Đưa 2 ngón tay:</b> Khám phá điều bí mật thứ ba.</li>
+            <li>
+              🫶 <b>Ghép 2 tay thành trái tim:</b> Nhận món quà cuối cùng!
+            </li>
+          </ul>
+        </div>
+        <button id="start-btn">Khám Phá Ngay ✨</button>
+      </div>
+    </div>
+
+    <div id="guide">
+      Đưa tay lên: Tay nắm tạo chữ C ➔ 1 ngón ➔ 2 ngón ➔ GHÉP 2 TAY THÀNH TRÁI
+      TIM nhé ❤️
+    </div>
+
+    <div id="video-container"><video id="input-video"></video></div>
+
+    <div id="message-box">
+      <div id="msg1" class="text-overlay">
+        Chị ơi... ❤️<br />
+        Nắm bàn tay lại để giữ lấy một
+        <span class="gold">ngôi sao rạng rỡ</span>, giống hệt cách mà em luôn
+        muốn nắm giữ nụ cười và trái tim của chị bé mỗi ngày vậy á. ✨
+      </div>
+      <div id="msg2" class="text-overlay">
+        Chỉ một ánh nhìn thôi... cũng đủ thấy chị là
+        <span class="gold">nữ hoàng số 1</span> trong ngày hôm nay rồi nạ!
+      </div>
+      <div id="msg3" class="text-overlay">
+        Chúc chị luôn là một đoá hoa
+        <span class="highlight">tự do, rạng rỡ và xinh đẹp</span> của riêng mỗi
+        em thôi nhá 🌸
+      </div>
+      <div id="msg4" class="text-overlay">
+        Chúc chị ngày 8/3 thật hạnh phúc ạ!<br />
+        Giờ thì gặp em để <span class="highlight">nhận quà</span> thôi nạ cục
+        cưng ơi ❤️
+      </div>
+    </div>
+
+    <button class="fullscreen-btn" onclick="toggleFullScreen()">
+      [ ] Toàn màn hình
+    </button>
+
+    <script>
+      let scene, camera, renderer, particles, geometry;
+
+      const TOTAL_PARTICLES = 15000;
+      const MAIN_PARTICLES = 12000;
+      const MINI_SHAPES_COUNT = 6;
+      const MINI_PARTICLES_PER_SHAPE = 500;
+
+      let targetShape = "galaxy";
+      let baseTargets;
+
+      const miniConfigs = [];
+      for (let i = 0; i < MINI_SHAPES_COUNT; i++) {
+        miniConfigs.push({
+          radius: 12 + Math.random() * 6,
+          angleOffset: Math.random() * Math.PI * 2,
+          heightOffset: (Math.random() - 0.5) * 12,
+          phaseY: Math.random() * Math.PI * 2,
+          speed: 0.0003 + Math.random() * 0.0005,
+          scale: 0.15 + Math.random() * 0.1,
+        });
+      }
+
+      const params = {
+        color: "#ffb3ba",
+        particleSize: 0.02,
+        speed: 0.03,
+        dispersion: 1.0,
+      };
+
+      function initThree() {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(
+          75,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000,
+        );
+        camera.position.z = 6.5;
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(TOTAL_PARTICLES * 3);
+        baseTargets = new Float32Array(TOTAL_PARTICLES * 3);
+
+        for (let i = 0; i < TOTAL_PARTICLES; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 20;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+          baseTargets[i * 3] = positions[i * 3];
+          baseTargets[i * 3 + 1] = positions[i * 3 + 1];
+          baseTargets[i * 3 + 2] = positions[i * 3 + 2];
+        }
+
+        geometry.setAttribute(
+          "position",
+          new THREE.BufferAttribute(positions, 3),
+        );
+
+        const material = new THREE.PointsMaterial({
+          color: params.color,
+          size: params.particleSize,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+
+        particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+
+        initGUI();
+        animate();
+      }
+
+      function initGUI() {
+        const gui = new dat.GUI({ width: 260 });
+        gui.domElement.style.opacity = "0.7";
+
+        const visual = gui.addFolder("Visual Customization");
+        visual
+          .addColor(params, "color")
+          .onChange((val) => particles.material.color.set(val));
+        visual
+          .add(params, "particleSize", 0.01, 0.1)
+          .name("Particle Size")
+          .onChange((val) => (particles.material.size = val));
+
+        const interaction = gui.addFolder("Interactive Response");
+        interaction.add(params, "speed", 0.01, 0.1).name("Morph Speed");
+        interaction.add(params, "dispersion", 0.5, 2.0).name("Dispersion");
+      }
+
+      function setParticleTarget(shape) {
+        if (targetShape === shape) return;
+        targetShape = shape;
+
+        if (shape === "heart") particles.material.color.setHex(0xff2a4b);
+        else if (shape === "flower") particles.material.color.setHex(0xff99cc);
+        else if (shape === "star") particles.material.color.setHex(0xffdd44);
+        else if (shape === "crown")
+          particles.material.color.setHex(0xffb800); // Trở về màu hoàng kim cho Crown
+        else particles.material.color.set(params.color);
+
+        for (let i = 0; i < TOTAL_PARTICLES; i++) {
+          let isMini = i >= MAIN_PARTICLES;
+          let miniIdx = isMini
+            ? Math.floor((i - MAIN_PARTICLES) / MINI_PARTICLES_PER_SHAPE)
+            : -1;
+
+          let lx, ly, lz;
+          let scaleMult = isMini ? miniConfigs[miniIdx].scale : 1.0;
+
+          if (shape === "star") {
+            const theta = Math.random() * Math.PI * 2;
+            const r_star = 8 * (1 - 0.5 * Math.abs(Math.sin(2.5 * theta)));
+            const r = r_star * Math.sqrt(Math.random());
+            lx = r * Math.cos(theta);
+            ly = r * Math.sin(theta);
+            lz = (Math.random() - 0.5) * 2 * (1 - r / 8);
+          } else if (shape === "crown") {
+            // KHÔI PHỤC LẠI HÌNH VƯƠNG MIỆN CŨ (Các tháp nhọn)
+            const theta = Math.random() * Math.PI * 2;
+            const peak = Math.abs(Math.cos(2.5 * theta));
+            const height = 6.5 * (0.3 + 0.7 * peak);
+            const y_rand = Math.random() * height;
+
+            const r = 5.5 + (Math.random() - 0.5) * 1.0;
+
+            lx = r * Math.cos(theta);
+            ly = y_rand - 2.5;
+            lz = r * Math.sin(theta);
+          } else if (shape === "flower") {
+            const theta = Math.random() * Math.PI * 4;
+            const rBase = Math.sqrt(Math.random());
+            const petal = Math.abs(Math.cos(theta * 2.5));
+            const radius = 11 * rBase * (0.3 + 0.7 * petal);
+            lx = radius * Math.cos(theta);
+            ly = radius * Math.sin(theta);
+            lz = radius * radius * 0.05 - 2 + (Math.random() - 0.5) * 0.5;
+          } else if (shape === "heart") {
+            const u = Math.random() * Math.PI * 2;
+            const v = Math.asin(Math.random() * 2 - 1);
+            const hx = 16 * Math.pow(Math.sin(u), 3);
+            const hy =
+              13 * Math.cos(u) -
+              5 * Math.cos(2 * u) -
+              2 * Math.cos(3 * u) -
+              Math.cos(4 * u);
+            const surfaceX = hx * Math.cos(v);
+            const surfaceY = hy * Math.cos(v);
+            const surfaceZ = 9 * Math.sin(v);
+            const r = Math.cbrt(Math.random());
+            const sc = 0.16;
+            lx = surfaceX * r * sc;
+            ly = surfaceY * r * sc;
+            lz = surfaceZ * r * sc;
+          } else {
+            lx = (Math.random() - 0.5) * 25;
+            ly = (Math.random() - 0.5) * 25;
+            lz = (Math.random() - 0.5) * 25;
+            scaleMult = 1.0;
+          }
+
+          baseTargets[i * 3] = lx * scaleMult;
+          baseTargets[i * 3 + 1] = ly * scaleMult;
+          baseTargets[i * 3 + 2] = lz * scaleMult;
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const pos = geometry.attributes.position.array;
+        const time = Date.now();
+        let beatScale = 1.0;
+
+        if (targetShape === "heart") {
+          beatScale =
+            1 +
+            Math.pow(
+              Math.abs(Math.sin(time * 0.0035) * Math.cos(time * 0.0035 * 1.5)),
+              3,
+            ) *
+              0.15;
+
+          let rem = particles.rotation.y % (Math.PI * 2);
+          let targetY = particles.rotation.y - rem;
+          if (rem > Math.PI) targetY += Math.PI * 2;
+          else if (rem < -Math.PI) targetY -= Math.PI * 2;
+          particles.rotation.y += (targetY - particles.rotation.y) * 0.05;
+          particles.rotation.x += (0.15 - particles.rotation.x) * 0.05;
+        } else if (targetShape === "star") {
+          particles.rotation.y += 0.002;
+          particles.rotation.x += (0 - particles.rotation.x) * 0.05;
+        } else if (targetShape === "crown") {
+          // Trở lại xử lý góc quay cho Vương miện cũ
+          particles.rotation.y += 0.003;
+          particles.rotation.x += (0.2 - particles.rotation.x) * 0.05;
+        } else if (targetShape === "flower") {
+          particles.rotation.y += 0.002;
+          particles.rotation.x += (-0.4 - particles.rotation.x) * 0.05;
+        } else {
+          particles.rotation.y += 0.002;
+          particles.rotation.x += (0 - particles.rotation.x) * 0.05;
+        }
+
+        for (let i = 0; i < TOTAL_PARTICLES; i++) {
+          let isMini = i >= MAIN_PARTICLES;
+          let miniIdx = isMini
+            ? Math.floor((i - MAIN_PARTICLES) / MINI_PARTICLES_PER_SHAPE)
+            : -1;
+
+          let tx = baseTargets[i * 3];
+          let ty = baseTargets[i * 3 + 1];
+          let tz = baseTargets[i * 3 + 2];
+
+          if (isMini && targetShape !== "galaxy") {
+            let conf = miniConfigs[miniIdx];
+            let currentAngle = time * conf.speed + conf.angleOffset;
+            let floatY = Math.sin(time * conf.speed * 2 + conf.phaseY) * 1.5;
+
+            tx += conf.radius * Math.cos(currentAngle);
+            ty += conf.heightOffset + floatY;
+            tz += conf.radius * Math.sin(currentAngle);
+          }
+
+          const targetX = tx * params.dispersion * beatScale;
+          const targetY = ty * params.dispersion * beatScale;
+          const targetZ = tz * params.dispersion * beatScale;
+
+          pos[i * 3] += (targetX - pos[i * 3]) * params.speed;
+          pos[i * 3 + 1] += (targetY - pos[i * 3 + 1]) * params.speed;
+          pos[i * 3 + 2] += (targetZ - pos[i * 3 + 2]) * params.speed;
+        }
+
+        geometry.attributes.position.needsUpdate = true;
+        renderer.render(scene, camera);
+      }
+
+      const videoElement = document.getElementById("input-video");
+      const hands = new Hands({
+        locateFile: (file) =>
+          `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+      });
+      hands.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.7,
+      });
+      hands.onResults(onResults);
+
+      const cameraUtils = new Camera(videoElement, {
+        onFrame: async () => {
+          await hands.send({ image: videoElement });
+        },
+        width: 640,
+        height: 480,
+      });
+
+      function onResults(results) {
+        document
+          .querySelectorAll(".text-overlay")
+          .forEach((el) => el.classList.remove("active"));
+
+        let isTwoHandHeart = false;
+
+        if (
+          results.multiHandLandmarks &&
+          results.multiHandLandmarks.length === 2
+        ) {
+          const h1 = results.multiHandLandmarks[0];
+          const h2 = results.multiHandLandmarks[1];
+
+          const distThumbs = Math.hypot(h1[4].x - h2[4].x, h1[4].y - h2[4].y);
+          const distIndexes = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
+          const distWrists = Math.hypot(h1[0].x - h2[0].x, h1[0].y - h2[0].y);
+          const isIndexHigher = h1[8].y < h1[4].y && h2[8].y < h2[4].y;
+
+          if (
+            distThumbs < 0.12 &&
+            distIndexes < 0.12 &&
+            distWrists > 0.15 &&
+            isIndexHigher
+          ) {
+            isTwoHandHeart = true;
+          }
+        }
+
+        if (isTwoHandHeart) {
+          setParticleTarget("heart");
+          document.getElementById("msg4").classList.add("active");
+        } else if (
+          results.multiHandLandmarks &&
+          results.multiHandLandmarks.length > 0
+        ) {
+          const lm = results.multiHandLandmarks[0];
+          const isIndexUp = lm[8].y < lm[6].y;
+          const isMiddleUp = lm[12].y < lm[10].y;
+          const isRingUp = lm[16].y < lm[14].y;
+          const isPinkyUp = lm[20].y < lm[18].y;
+
+          if (!isIndexUp && !isMiddleUp && !isRingUp && !isPinkyUp) {
+            setParticleTarget("star");
+            document.getElementById("msg1").classList.add("active");
+          } else if (isIndexUp && !isMiddleUp && !isRingUp && !isPinkyUp) {
+            setParticleTarget("crown"); // Kích hoạt Vương miện cũ
+            document.getElementById("msg2").classList.add("active");
+          } else if (isIndexUp && isMiddleUp && !isRingUp && !isPinkyUp) {
+            setParticleTarget("flower");
+            document.getElementById("msg3").classList.add("active");
+          } else {
+            setParticleTarget("galaxy");
+          }
+        } else {
+          setParticleTarget("galaxy");
+        }
+      }
+
+      function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      initThree();
+
+      document.getElementById("start-btn").addEventListener("click", () => {
+        document.getElementById("intro-overlay").classList.add("fade-out");
+
+        document.getElementById("guide").style.opacity = "1";
+        document.querySelector(".dg.ac").style.display = "block";
+        document.getElementById("video-container").style.display = "block";
+
+        cameraUtils.start();
+      });
+    </script>
+  </body>
+</html>
